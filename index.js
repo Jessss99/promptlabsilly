@@ -887,13 +887,28 @@ const marinara = stHost;
   function setAdoptHandler(fn) {
     onAdopt = fn;
   }
+  /* 실리가 답변을 만드는 중엔 저장(큰 기록 직렬화·압축)을 미뤄요 — 폰에서 스트리밍·토글이 멎지 않게 */
+  function hostGenerating() {
+    try {
+      if (document.body?.dataset?.generating === "true") return true;
+      const st = document.getElementById("mes_stop");
+      return !!st && st.style.display !== "none" && getComputedStyle(st).display !== "none";
+    } catch {
+      return false;
+    }
+  }
   function saveSettingsDebounced() {
     dirty = true;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
+    const tick = () => {
+      if (hostGenerating()) {
+        saveTimer = setTimeout(tick, 1500);
+        return;
+      }
       saveTimer = null;
       saving = writeSettings();
-    }, 700);
+    };
+    saveTimer = setTimeout(tick, 1500);
   }
   /* 기록이 한 번에 절반 넘게 줄면, 줄기 직전 내용을 따로 남겨 둬요(⚙️에서 되돌릴 수 있게) */
   function keepRescue(w) {
@@ -920,6 +935,8 @@ const marinara = stHost;
     lastWeight = w;
     dirty = false;
     try {
+      /* 큰 기록은 localStorage에 쓰는 것만으로 화면이 멎어요. 그땐 IndexedDB 백업만 써요 */
+      if (json.length > 4e5) throw new Error("big");
       localStorage.setItem(LOCAL_KEY, json);
     } catch {
       /* 용량이 모자라 못 쓴 경우: 옛 백업이 최신인 척하지 않게 지워요(IndexedDB 백업이 대신해요) */
