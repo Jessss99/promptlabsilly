@@ -187,6 +187,11 @@ function hashStr(s) {
 }
 function toIso(d) {
     if (!d) return null;
+    if (d instanceof Date) return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+    if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(d)) {
+        const t0 = Date.parse(d);
+        if (Number.isFinite(t0)) return new Date(t0).toISOString();
+    }
     try {
         const m = ctx().timestampToMoment(d);
         if (m?.isValid?.()) return m.toDate().toISOString();
@@ -194,12 +199,14 @@ function toIso(d) {
     const t = Date.parse(d);
     return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }
+const keyTime = (v) => (v instanceof Date ? (Number.isFinite(v.getTime()) ? v.toISOString() : '') : String(v ?? ''));
 /** 실리 메시지엔 id가 없어서, 처음 만들어진 시각(첫 스와이프 시각)으로 고정 id를 만들어요. */
 function messageIds(chat) {
     const seen = new Map();
     return chat.map((m) => {
-        const first = m?.swipe_info?.[0]?.send_date || m?.send_date || '';
-        const key = `${m?.is_user ? 'u' : 'a'}|${first}|${m?.is_user ? '' : (m?.swipe_info?.[0]?.gen_started || m?.gen_started || '')}`;
+        // 실리는 방금 만든 답변의 시각을 Date로 들고 있다가, 저장 후 다시 열면 글자(ISO)로 읽어요. 같은 id가 나오게 맞춰요
+        const first = keyTime(m?.swipe_info?.[0]?.send_date || m?.send_date);
+        const key = `${m?.is_user ? 'u' : 'a'}|${first}|${m?.is_user ? '' : keyTime(m?.swipe_info?.[0]?.gen_started || m?.gen_started)}`;
         const n = (seen.get(key) || 0) + 1;
         seen.set(key, n);
         return 'm' + hashStr(key) + (n > 1 ? `_${n}` : '');
