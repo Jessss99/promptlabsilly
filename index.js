@@ -2156,7 +2156,7 @@ const marinara = stHost;
     s.labOff = !!off;
     save();
   }
-  var MAX_SAMPLES = 400;
+  var MAX_SAMPLES = 500;
   function addSample({ presetId, versionId, chatId, msgId, text, source = "chat", swipe = null, at = null }) {
     const s = getSettings();
     const m = measure(text);
@@ -3163,7 +3163,7 @@ ${String(text).slice(0, 4e3)}`;
         <label class="kpl-f ck"><input type="checkbox" data-set="autoEval" ${s.autoEval ? "checked" : ""}><span>답변이 나올 때마다 분위기·캐릭터·문체 자동 평가 <small>(답변마다 API 1번 더)</small></span></label>
         <label class="kpl-f ck"><input type="checkbox" data-set="fabShown" ${s.fabHidden ? "" : "checked"}><span>🧪 열기 버튼 보이기</span></label>
     </div>
-    <p class="kpl-hint">저장 공간 ${kb}KB${use.bytes ? " (압축해서 실리 서버 user/files/kkangtong-promptlab.json에 저장)" : ""}. 블록 글은 버전끼리 같으면 한 번만 저장돼요. 답변은 최근 400개까지 남아요.</p>
+    <p class="kpl-hint">저장 공간 ${kb}KB${use.bytes ? " (압축해서 실리 서버 user/files/kkangtong-promptlab.json에 저장)" : ""}. 블록 글은 버전끼리 같으면 한 번만 저장돼요. 답변은 최근 500개까지 남아요.</p>
     ${use.over ? '<p class="kpl-warn">한도를 넘어서 지금은 이 기기에만 저장되고 있어요. 안 쓰는 버전 기록을 지워 주세요.</p>' : kb > 750 ? '<p class="kpl-warn">저장 공간이 꽤 찼어요. 안 쓰는 버전 기록을 지워 주세요.</p>' : ""}
     <div class="kpl-row">${btn("export", "⬇️ 기록 내보내기 (.json)", "sm")}${btn("fab-reset", "열기 버튼 위치 처음대로", "sm")}</div>
     ${getRescueInfo() ? `<p class="kpl-hint">${fmtTime(getRescueInfo().at)}에 기록이 한꺼번에 많이 줄었어요. 줄기 직전 기록(버전 ${getRescueInfo().v}개 · 답변 ${getRescueInfo().r}개)이 이 기기에 남아 있어요.</p><div class="kpl-row">${btn("rescue", "↺ 줄기 전 기록으로 되돌리기", "warn sm")}</div>` : ""}</section>
