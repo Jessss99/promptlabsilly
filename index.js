@@ -124,7 +124,7 @@ function editPreset(name, fn) {
                 if (e[0]) try { $(e[0]).val(v).trigger('input'); } catch { /* */ }
             }
         }
-        try { promptManager?.render?.(false); } catch { /* */ }
+        renderPM();
         saveSettingsDebounced();
         markDirty(name);
         return r;
@@ -134,6 +134,12 @@ function editPreset(name, fn) {
     Object.assign(stored, params);
     markDirty(name);
     return r;
+}
+/* 되돌리기처럼 여러 칸을 한꺼번에 고칠 때 실리 프롬프트 매니저를 칸마다 다시 그리지 않고 한 번만 그려요 */
+let pmTimer = null;
+function renderPM() {
+    clearTimeout(pmTimer);
+    pmTimer = setTimeout(() => { try { promptManager?.render?.(false); } catch { /* */ } }, 120);
 }
 function addPresetOption(name, body) {
     openai_settings.push(body);
@@ -200,24 +206,61 @@ function toIso(d) {
     return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }
 const keyTime = (v) => (v instanceof Date ? (Number.isFinite(v.getTime()) ? v.toISOString() : '') : String(v ?? ''));
-/** 실리 메시지엔 id가 없어서, 처음 만들어진 시각(첫 스와이프 시각)으로 고정 id를 만들어요. */
+/** 실리 메시지엔 id가 없어서, 처음 만들어진 시각(첫 스와이프 시각)으로 id를 만들고
+ *  그 id를 메시지(와 리롤마다)의 extra에 적어 둬요. 이어쓰기로 시각이 바뀌어도 id가 그대로 남아요. */
+const ID_KEY = 'kpl_id';
+function stampedId(m) {
+    if (!m || typeof m !== 'object') return null;
+    const own = m.extra?.[ID_KEY];
+    if (typeof own === 'string' && own) return own;
+    if (Array.isArray(m.swipe_info)) for (const w of m.swipe_info) if (typeof w?.extra?.[ID_KEY] === 'string' && w.extra[ID_KEY]) return w.extra[ID_KEY];
+    return null;
+}
+function stampId(m, id) {
+    try {
+        if (!m.extra || typeof m.extra !== 'object') m.extra = {};
+        m.extra[ID_KEY] = id;
+        if (Array.isArray(m.swipe_info)) for (const w of m.swipe_info) {
+            if (!w || typeof w !== 'object') continue;
+            if (!w.extra || typeof w.extra !== 'object') w.extra = {};
+            w.extra[ID_KEY] = id;
+        }
+    } catch { /* */ }
+}
 function messageIds(chat) {
     const seen = new Map();
+    const taken = new Set();
     return chat.map((m) => {
-        // 실리는 방금 만든 답변의 시각을 Date로 들고 있다가, 저장 후 다시 열면 글자(ISO)로 읽어요. 같은 id가 나오게 맞춰요
+        const has = stampedId(m);
+        if (has && !taken.has(has)) {
+            taken.add(has);
+            if (m?.extra?.[ID_KEY] !== has) stampId(m, has);
+            return has;
+        }
         const first = keyTime(m?.swipe_info?.[0]?.send_date || m?.send_date);
         const key = `${m?.is_user ? 'u' : 'a'}|${first}|${m?.is_user ? '' : keyTime(m?.swipe_info?.[0]?.gen_started || m?.gen_started)}`;
-        const n = (seen.get(key) || 0) + 1;
+        let n = (seen.get(key) || 0) + 1;
+        let id = 'm' + hashStr(key) + (n > 1 ? `_${n}` : '');
+        while (taken.has(id)) id = 'm' + hashStr(key) + `_${++n}`;
         seen.set(key, n);
-        return 'm' + hashStr(key) + (n > 1 ? `_${n}` : '');
+        taken.add(id);
+        // 답변 생성 중(아직 글이 안 나온 칸)엔 적지 않아요
+        if (m && !m.is_user && !m.is_system && String(m.mes ?? '').trim()) stampId(m, id);
+        return id;
     });
 }
+/* 긴 채팅에서 같은 목록을 잇달아 여러 번 만들지 않게 잠깐 들고 있어요(채팅이 바뀌면 바로 버려요) */
+let rowsCache = null;
+const dropRows = () => { rowsCache = null; };
 function rowsOf(cid) {
     const c = ctx();
     if (!cid || cid !== chatId()) throw httpErr(409, '실리에서 지금 열려 있는 채팅만 읽을 수 있어요');
     const chat = Array.isArray(c.chat) ? c.chat : [];
+    const last = chat[chat.length - 1];
+    const sig = `${cid}|${chat.length}|${last?.swipe_id}|${last?.swipes?.length}|${String(last?.mes ?? '').length}`;
+    if (rowsCache && rowsCache.chat === chat && rowsCache.sig === sig && Date.now() - rowsCache.at < 800) return rowsCache.rows;
     const ids = messageIds(chat);
-    return chat.map((m, i) => ({
+    const rows = chat.map((m, i) => ({
         id: ids[i],
         index: i,
         // 첫 인사말(생성 안 한 캐릭터 메시지)은 답변 기록에서 빼요
@@ -229,6 +272,8 @@ function rowsOf(cid) {
         name: m.name,
         extra: {},
     }));
+    rowsCache = { chat, sig, rows, at: Date.now() };
+    return rows;
 }
 function findRow(cid, mid) {
     const rows = rowsOf(cid);
@@ -261,6 +306,7 @@ function chatObj(cid) {
 
 /* ───────── 랩이 하는 마리나라 요청 → 실리태번 ───────── */
 async function route(method, path, body, signal) {
+    if (method !== 'GET') dropRows();
     const p = path.split('?')[0];
     const q = new URLSearchParams(path.split('?')[1] || '');
     let m;
@@ -508,7 +554,7 @@ const storage = {
 };
 
 /* ───────── 실리 이벤트 → 랩 ───────── */
-const hooks = { onStart: null, onEnd: null, onSwiped: null, onDeleted: null, onChat: null, onPreset: null };
+const hooks = { onStart: null, onEnd: null, onSwiped: null, onDeleted: null, onEdited: null, onChat: null, onPreset: null };
 let genChat = null;
 function wireEvents() {
     eventSource.on(event_types.GENERATION_STARTED, (type, _opts, dryRun) => {
@@ -517,15 +563,20 @@ function wireEvents() {
         if (genChat) hooks.onStart?.(genChat, type);
     });
     const ended = () => {
+        dropRows();
         const c = genChat || chatId();
         genChat = null;
         if (c) hooks.onEnd?.(c);
     };
     eventSource.on(event_types.GENERATION_ENDED, ended);
     eventSource.on(event_types.GENERATION_STOPPED, () => { if (genChat) ended(); });
-    eventSource.on(event_types.MESSAGE_SWIPED, () => hooks.onSwiped?.(chatId()));
-    eventSource.on(event_types.MESSAGE_DELETED, () => hooks.onDeleted?.(chatId()));
-    eventSource.on(event_types.CHAT_CHANGED, () => hooks.onChat?.(chatId()));
+    eventSource.on(event_types.MESSAGE_SWIPED, () => { dropRows(); hooks.onSwiped?.(chatId()); });
+    eventSource.on(event_types.MESSAGE_DELETED, () => { dropRows(); hooks.onDeleted?.(chatId()); });
+    // 실리에서 리롤(스와이프) 하나만 지운 경우
+    if (event_types.MESSAGE_SWIPE_DELETED) eventSource.on(event_types.MESSAGE_SWIPE_DELETED, () => { dropRows(); hooks.onDeleted?.(chatId()); });
+    // 실리에서 답변을 고치거나(편집) 이어쓰기 한 경우
+    eventSource.on(event_types.MESSAGE_EDITED, (id) => { dropRows(); hooks.onEdited?.(chatId(), Number(id)); });
+    eventSource.on(event_types.CHAT_CHANGED, () => { dropRows(); hooks.onChat?.(chatId()); });
     eventSource.on(event_types.OAI_PRESET_CHANGED_AFTER, () => hooks.onPreset?.());
 }
 
@@ -2120,6 +2171,34 @@ const marinara = stHost;
     save();
     return x;
   }
+  /* 같은 리롤 칸의 글이 바뀐 경우(실리에서 편집·이어쓰기): 새 답변으로 하나 더 쌓지 않고 그 기록을 고쳐요(별점·메모는 그대로) */
+  function replaceStale(msgId, swipe, text, alive) {
+    if (swipe == null) return null;
+    const s = getSettings();
+    const th = hashText(text);
+    if (s.samples.some((x2) => x2.msgId === msgId && x2.th === th)) return null;
+    const old = s.samples.find((x2) => x2.msgId === msgId && x2.source === "chat" && Number(x2.swipe) === Number(swipe) && !alive.has(x2.th));
+    if (!old) return null;
+    const m = measure(text);
+    if (!m) return null;
+    old.th = th;
+    old.m = m;
+    old.ex = String(text).slice(0, 1200);
+    delete old.eval;
+    if (state.full) delete state.full[old.id];
+    save();
+    return old;
+  }
+  async function refreshEdited(chatId, index) {
+    const rows = await api(`/api/chats/${encodeURIComponent(chatId)}/messages`);
+    const list = Array.isArray(rows) ? rows : rows?.messages || rows?.items || [];
+    const row = list.find((m) => Number(m.index) === index);
+    if (!row || row.role !== "assistant") return 0;
+    if (!getSettings().samples.some((x) => x.msgId === row.id)) return 0;
+    const sw = await getSwipes(chatId, row.id);
+    const alive = new Set((sw.length ? sw.map((w) => w.content) : [row.content]).map((t) => hashText(String(t || ""))));
+    return replaceStale(row.id, Number(row.activeSwipeIndex) || 0, String(row.content || ""), alive) ? 1 : 0;
+  }
   var samplesOf = (versionId) => getSettings().samples.filter((x) => x.versionId === versionId && x.source === "chat");
   var sampleByText = (msgId, text) => {
     const th = hashText(text);
@@ -2327,7 +2406,14 @@ ${String(text).slice(0, 4e3)}`;
       await syncReplies(chatId, 1).catch(() => 0);
       return null;
     }
-    const x = addSample({ presetId, versionId: v.id, chatId, msgId: msg.id, text: msg.content, swipe: Number(msg.activeSwipeIndex) || 0 });
+    let x = null;
+    try {
+      const sw = await getSwipes(chatId, msg.id);
+      const alive = new Set((sw.length ? sw.map((w) => w.content) : [msg.content]).map((t) => hashText(String(t || ""))));
+      x = replaceStale(msg.id, Number(msg.activeSwipeIndex) || 0, msg.content, alive);
+    } catch {
+    }
+    if (!x) x = addSample({ presetId, versionId: v.id, chatId, msgId: msg.id, text: msg.content, swipe: Number(msg.activeSwipeIndex) || 0 });
     await syncReplies(chatId, 1).catch(() => 0);
     if (x && getSettings().autoEval) evaluateReply(chatId, msg.content, presetId).catch((err) => console.warn(LOG, "eval", err));
     return x;
@@ -2362,11 +2448,13 @@ ${String(text).slice(0, 4e3)}`;
         }
         if (!sw.length) sw = [{ index: Number(m.activeSwipeIndex) || 0, content: m.content, createdAt: m.createdAt }];
         const known = s.samples.filter((x) => x.msgId === m.id);
+        const alive = new Set(sw.map((w) => hashText(String(w.content || ""))));
         for (const w of sw) {
           const text = String(w.content || "");
           if (!text.trim()) continue;
           const th = hashText(text);
           if (known.some((x) => x.th === th)) continue;
+          if (replaceStale(m.id, Number(w.index) || 0, text, alive)) { n++; continue; }
           if ((s.ignored || []).includes(`${m.id}:${th}`)) { skip("지운 답변"); continue; }
           const pid = known[known.length - 1]?.presetId || presetId;
           const vs = presetRec(pid)?.versions || [];
@@ -4750,6 +4838,13 @@ ${cut(B.content, 2500)}`;
           }
           after(n);
         }, 600);
+      };
+      H.hooks.onEdited = (c, idx) => {
+        if (!c || !Number.isFinite(idx)) return;
+        setTimeout(() => {
+          refreshEdited(c, idx).then(after).catch(() => {
+          });
+        }, 400);
       };
       H.hooks.onChat = () => {
         if (state.open) {
