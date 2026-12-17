@@ -2682,6 +2682,37 @@ ${String(text).slice(0, 4e3)}`;
     }).join("")}</div>
     <p class="kpl-hint">📍는 Chat History처럼 내용 대신 자리를 잡아 주는 블록이에요. 이것도 같이 옮길 수 있어요. 📌 고정은 확장 화면에서만 위에 보이는 거라 실제 순서와 상관없어요.</p>`;
   }
+  /* 1.15.22: 목록에서 바로 내용 복사 (스위치 왼쪽) */
+  var COPY_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
+  var CLEAR_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>';
+  var DONE_IC = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 7"/></svg>';
+  function markCopied(el) {
+    if (!el.classList.contains("kpl-cp")) return;
+    clearTimeout(el._kplT);
+    el.classList.add("done");
+    el.innerHTML = DONE_IC;
+    el._kplT = setTimeout(() => {
+      el.classList.remove("done");
+      el.innerHTML = COPY_IC;
+    }, 1400);
+  }
+  /* 클립보드 API가 막혔을 때: 화면 밖 글칸에 담아 복사해요 (토글이 접혀 있어도 되게) */
+  function copyOffscreen(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.readOnly = true;
+    ta.style.cssText = "position:fixed;top:0;left:-9999px;width:1px;height:1px;font-size:16px;opacity:0";
+    document.body.appendChild(ta);
+    let ok = false;
+    try {
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch {
+    }
+    ta.remove();
+    return ok;
+  }
   function editTab() {
     if (!cur()) return `${presetBar()}<div class="kpl-empty">프리셋을 골라 주세요.</div>`;
     const secs = state.secs;
@@ -2699,6 +2730,8 @@ ${String(text).slice(0, 4e3)}`;
     const row = (x) => `<div class="kpl-brow ${x.en && !x.gOff ? "" : "off"} ${isOpen(x) ? "open" : ""}" data-row="${esc(x.sid)}">
         <button type="button" class="kpl-pin ${pins.has(x.sid) ? "on" : ""}" data-act="pin" data-id="${esc(x.sid)}" aria-label="고정">📌</button>
         <button type="button" class="kpl-bmain" data-act="open-block" data-id="${esc(x.sid)}"><b>${esc(x.name)}${!x.marker && x.role && x.role !== "system" ? ` <em class="kpl-role kpl-role-${x.role}">${ROLE_LABEL[x.role] || x.role}</em>` : ""}${state.drafts[x.sid] && state.drafts[x.sid].text !== x.content ? ' <em class="kpl-dirty" title="저장 안 함">●</em>' : ""}${x.gOff ? ' <em class="kpl-goff">📁 그룹 꺼짐</em>' : ""}${todoCount.get(x.sid) ? ` <em class="kpl-tbadge">🔖${todoCount.get(x.sid)}</em>` : ""}</b><small>${esc(cut(x.content.replace(/\s+/g, " "), 60)) || "(비어 있음)"}</small></button>
+        <button type="button" class="kpl-cp" data-act="copy-block" data-id="${esc(x.sid)}" title="내용 복사" aria-label="「${esc(x.name)}」 내용 복사" ${(state.drafts[x.sid] ? state.drafts[x.sid].text : x.content) ? "" : "disabled"}>${COPY_IC}</button>
+        <button type="button" class="kpl-cp kpl-clr" data-act="clear-row" data-id="${esc(x.sid)}" title="내용 비우기" aria-label="「${esc(x.name)}」 내용 비우기" ${(state.drafts[x.sid] ? state.drafts[x.sid].text : x.content) ? "" : "disabled"}>${CLEAR_IC}</button>
         <label class="kpl-tg"><input type="checkbox" data-toggle="${esc(x.sid)}" ${x.en ? "checked" : ""}><i></i></label>
     </div>${isOpen(x) ? editor(x, pins.has(x.sid)) : ""}`;
     const pinned = sorted.filter((x) => pins.has(x.sid));
@@ -2781,7 +2814,7 @@ ${String(text).slice(0, 4e3)}`;
     <textarea class="kpl-editor" data-edit="${id}" ${pinned ? "data-pinned" : ""} spellcheck="false">${esc(e.text)}</textarea>
     <input type="text" class="kpl-memo" data-memo="${id}" value="${esc(e.note || "")}" placeholder="📝 메모 (왜 바꿨는지 · 저장한 버전에 붙어요)">
     <div class="kpl-row">${btn("save-block", saving2 ? "저장 중…" : changed ? "💾 저장" : "저장됨", `sm ${changed ? "p" : ""}`, `data-id="${id}" ${changed && !saving2 ? "" : "disabled"}`)}${btn("revert-block", "↺ 되돌리기", "sm", `data-id="${id}" ${changed ? "" : "disabled"}`)}${pinned ? "" : btn("close-block", "접기 ▴", "sm", `data-id="${id}"`)}<span class="sp"></span><small class="kpl-cnt" data-cnt="${id}">${fmtTok(tokens2(e.text))}</small></div>
-    <div class="kpl-row kpl-blkops">${btn("copy-block", "📋 전체 복사", "sm", `data-id="${id}"`)}${btn("clear-block", "🧹 전체 삭제", "sm", `data-id="${id}" ${e.text ? "" : "disabled"}`)}${btn("add-block", "＋ 아래에 새 토글", "sm", `data-id="${id}"`)}<span class="sp"></span>${btn("del-block", "🗑️ 이 토글 삭제", "d sm", `data-id="${id}"`)}</div>
+    <div class="kpl-row kpl-blkops">${btn("add-block", "＋ 아래에 새 토글", "sm", `data-id="${id}"`)}<span class="sp"></span>${btn("del-block", "🗑️ 이 토글 삭제", "d sm", `data-id="${id}"`)}</div>
     ${changed ? `<details class="kpl-dd" data-dd="${id}" ${state.ddOpen.has(x.sid) ? "open" : ""}><summary>이번에 바꾼 부분 보기</summary><div class="kpl-dd-b">${state.ddOpen.has(x.sid) ? hunksHtml(e.orig, e.text) : ""}</div></details>` : ""}
     </div>`;
   }
@@ -3988,22 +4021,40 @@ ${String(text).slice(0, 4e3)}`;
         }, 3e5);
         return;
       }
-      case "clear-block": {
+      case "clear-row": {
+        /* 토글 줄의 빨간 휴지통: 토글은 남기고 내용만 비워요.
+           펼쳐져 있으면 편집 칸만 비우고(💾 저장 전까지 반영 안 함), 접혀 있으면 한 번 묻고 바로 저장해요. */
         const x = state.secs?.find((y) => y.sid === id);
         if (!x) return;
         const t = document.querySelector(`#kpl-root [data-edit="${CSS.escape(id)}"]`);
         const d = draft(x);
-        if (!(t ? t.value : d.text)) return;
+        if (t) {
+          if (!t.value) return;
+          d.text = "";
+          t.value = "";
+          render();
+          toastr.info("편집 칸을 비웠어요. 💾 저장해야 반영되고, ↺ 되돌리기로 돌아와요.", APP, { timeOut: 2500 });
+          return;
+        }
+        if (!(d.text || x.content)) return;
+        if (await Popup.show.confirm("내용을 비울까요?", `「${esc(x.name)}」 토글 내용을 비우고 바로 저장해요.<br><small>토글 자체는 남아요. 이전 내용은 🕘 버전 탭에서 되돌릴 수 있어요.</small>`) !== POPUP_RESULT.AFFIRMATIVE) return;
         d.text = "";
-        if (t) t.value = "";
-        render();
-        toastr.info("토글 내용을 비웠어요. 저장하기 전이면 ↺ 되돌리기로 돌아와요.", APP, { timeOut: 2500 });
+        state.anchor = id;
+        try {
+          await saveBlocks([id]);
+        } finally {
+          state.anchor = null;
+        }
         return;
       }
       case "copy-block": {
         const t = document.querySelector(`#kpl-root [data-edit="${CSS.escape(id)}"]`);
         const x = state.secs?.find((y) => y.sid === id);
         const text = t ? t.value : x ? textOf(x) : "";
+        if (!text) {
+          toastr.info(`「${x?.name || "토글"}」 내용이 비어 있어서 복사할 게 없어요.`, APP, { timeOut: 1800 });
+          return;
+        }
         let ok = false;
         try {
           await navigator.clipboard.writeText(text);
@@ -4023,8 +4074,11 @@ ${String(text).slice(0, 4e3)}`;
           t.scrollTop = st;
           t.blur();
         }
+        if (!ok && !t) ok = copyOffscreen(text);
+        /* 목록 버튼은 ✓로 알려 주니 알림을 띄우지 않아요 (연달아 복사할 때 알림이 목록을 가려서) */
+        if (ok && el.classList.contains("kpl-cp")) return markCopied(el);
         if (ok) toastr.success(`「${x?.name || "토글"}」 내용을 복사했어요 (${fmtTok(tokens2(text))}).`, APP, { timeOut: 1800 });
-        else toastr.error("복사하지 못했어요. 편집창을 길게 눌러 전체 선택해 주세요.", APP);
+        else toastr.error("복사하지 못했어요. 토글을 펼쳐서 편집창을 길게 눌러 전체 선택해 주세요.", APP);
         return;
       }
       case "reorder-start": {
@@ -4498,6 +4552,7 @@ ${cut(B.content, 2500)}`;
       const d = draft(x);
       const was = d.text === d.orig;
       d.text = t.value;
+      document.querySelectorAll(`#kpl-root .kpl-cp[data-id="${CSS.escape(x.sid)}"]`).forEach((b) => { b.disabled = !d.text; });
       clearTimeout(cntTimer);
       cntTimer = setTimeout(() => {
         const cnt = document.querySelector(`#kpl-root [data-cnt="${CSS.escape(x.sid)}"]`);

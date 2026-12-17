@@ -462,6 +462,16 @@
     font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important;
 }
 
+/* 1.15.22: copy a toggle's text from the list */
+#kpl-root .kpl-cp { flex: none; align-self: stretch; width: 34px; min-height: 32px; margin-right: 4px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--kpl-sub); opacity: .85; }
+#kpl-root .kpl-cp svg { display: block; pointer-events: none; }
+#kpl-root .kpl-cp:active { opacity: .5; }
+#kpl-root .kpl-cp.done { color: var(--kpl-accent); opacity: 1; }
+
+/* 토글 줄: 복사 오른쪽 빨간 휴지통(내용 비우기) */
+#kpl-root .kpl-cp.kpl-clr { width: 28px; margin-left: -6px; color: var(--kpl-danger); opacity: .8; }
+#kpl-root .kpl-cp:disabled { opacity: .22; }
+
 /* ═══════════ 창 꾸미기(스킨) — ⚙️ 설정 → 창 꾸미기 ═══════════
    html[data-kpl-skin] 하나로 랩 창·손잡이·대화상자·알림에 같이 적용돼요.
    배경 무늬는 한 번 그리면 끝이라(흐림·애니메이션 없음) 폰에서 버벅이지 않아요. */
