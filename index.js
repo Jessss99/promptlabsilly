@@ -1485,8 +1485,8 @@ const marinara = stHost;
     return t.length > n ? `${t.slice(0, n - 1)}…` : t;
   };
   /* 창 꾸미기(스킨): 기본 말고는 밝기가 정해져 있어요 */
-  var SKINS = [["default", "기본"], ["notebook", "연구 노트"], ["terminal", "터미널"], ["manila", "마닐라 폴더"], ["win98", "옛날 윈도"], ["paper", "신문"]];
-  var SKIN_MODE = { notebook: "light", terminal: "dark", manila: "light", win98: "light", paper: "light" };
+  var SKINS = [["default", "기본"], ["notebook", "연구 노트"], ["manila", "마닐라 폴더"], ["herbarium", "식물 표본집"], ["watercolor", "수채 스케치북"], ["dawn", "새벽 창가"], ["rain", "비 오는 창"]];
+  var SKIN_MODE = { notebook: "light", manila: "light", herbarium: "light", watercolor: "light", dawn: "light", rain: "light" };
   var resolveTheme = () => {
     const st = getSettings();
     const k = SKIN_MODE[st.skin] ? st.skin : "default";
