@@ -1484,8 +1484,21 @@ const marinara = stHost;
     t = String(t ?? "");
     return t.length > n ? `${t.slice(0, n - 1)}…` : t;
   };
+  /* 창 꾸미기(스킨): 기본 말고는 밝기가 정해져 있어요 */
+  var SKINS = [["default", "기본"], ["notebook", "연구 노트"], ["terminal", "터미널"], ["manila", "마닐라 폴더"], ["win98", "옛날 윈도"], ["paper", "신문"]];
+  var SKIN_MODE = { notebook: "light", terminal: "dark", manila: "light", win98: "light", paper: "light" };
   var resolveTheme = () => {
-    const t = getSettings().theme;
+    const st = getSettings();
+    const k = SKIN_MODE[st.skin] ? st.skin : "default";
+    try {
+      const h = document.documentElement;
+      if (k === "default") {
+        if (h.dataset.kplSkin) delete h.dataset.kplSkin;
+      } else if (h.dataset.kplSkin !== k) h.dataset.kplSkin = k;
+    } catch {
+    }
+    if (SKIN_MODE[k]) return SKIN_MODE[k];
+    const t = st.theme;
     return t === "light" || t === "dark" ? t : hostTheme();
   };
   var newId = (p = "v") => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -3169,7 +3182,8 @@ ${String(text).slice(0, 4e3)}`;
     return `<div class="kpl-row">${btn("tab", "‹ 돌아가기", "", 'data-v="edit"')}</div>
     <section class="kpl-sec"><h4>⚙️ 설정</h4><div class="kpl-grp">
         <label class="kpl-f wide"><span>AI 분석에 쓸 연결</span><select data-set="aiConnection"><option value="">지금 채팅의 연결 (기본)</option>${conns.map((c) => `<option value="${esc(c.id)}" ${s.aiConnection === c.id ? "selected" : ""}>${esc(c.name || c.model || c.id)}</option>`).join("")}</select></label>
-        <label class="kpl-f"><span>창 테마</span><select data-set="theme"><option value="auto" ${s.theme === "auto" ? "selected" : ""}>자동</option><option value="light" ${s.theme === "light" ? "selected" : ""}>라이트</option><option value="dark" ${s.theme === "dark" ? "selected" : ""}>다크</option></select></label>
+        <label class="kpl-f"><span>창 꾸미기</span><select data-set="skin">${SKINS.map(([v, l]) => `<option value="${v}" ${(SKIN_MODE[s.skin] ? s.skin : "default") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="kpl-f"><span>밝기${SKIN_MODE[s.skin] ? " <small>(기본 꾸미기에서만)</small>" : ""}</span><select data-set="theme" ${SKIN_MODE[s.skin] ? "disabled" : ""}><option value="auto" ${s.theme === "auto" ? "selected" : ""}>자동</option><option value="light" ${s.theme === "light" ? "selected" : ""}>라이트</option><option value="dark" ${s.theme === "dark" ? "selected" : ""}>다크</option></select></label>
         <label class="kpl-f ck"><input type="checkbox" data-set="autoEval" ${s.autoEval ? "checked" : ""}><span>답변이 나올 때마다 분위기·캐릭터·문체 자동 평가 <small>(답변마다 API 1번 더)</small></span></label>
         <label class="kpl-f ck"><input type="checkbox" data-set="fabShown" ${s.fabHidden ? "" : "checked"}><span>🧪 열기 버튼 보이기</span></label>
     </div>

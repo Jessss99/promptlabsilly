@@ -461,3 +461,115 @@
 #kpl-root, #kpl-root *, #kpl-fab, .kpl-dlg-wrap, .kpl-dlg-wrap *, #kpl-toasts, #kpl-toasts * {
     font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important;
 }
+
+/* ═══════════ 창 꾸미기(스킨) — ⚙️ 설정 → 창 꾸미기 ═══════════
+   html[data-kpl-skin] 하나로 랩 창·손잡이·대화상자·알림에 같이 적용돼요.
+   배경 무늬는 한 번 그리면 끝이라(흐림·애니메이션 없음) 폰에서 버벅이지 않아요. */
+html[data-kpl-skin] #kpl-root .kpl-b, html[data-kpl-skin] #kpl-root .kpl-sec, html[data-kpl-skin] #kpl-root .kpl-brow,
+html[data-kpl-skin] #kpl-root .kpl-reply { transition: none; }
+
+/* ── 연구 노트: 모눈종이 · 파란 볼펜 · 메모지 카드 ── */
+html[data-kpl-skin="notebook"] #kpl-root, html[data-kpl-skin="notebook"] #kpl-fab, html[data-kpl-skin="notebook"] .kpl-dlg-wrap, html[data-kpl-skin="notebook"] #kpl-toasts {
+    --kpl-bg: #fbfaf6; --kpl-panel: #fffef9; --kpl-ink: #23324a; --kpl-sub: #7d8aa3; --kpl-line: #d9dfe8;
+    --kpl-field: #f4f6fa; --kpl-accent: #1f3f8f; --kpl-accent-ink: #ffffff; --kpl-warn: #b86a1d; --kpl-danger: #c0392b;
+    --kpl-btn-bg: #1f3f8f; --kpl-btn-ink: #ffffff; --kpl-chip: #e3eaf6;
+}
+html[data-kpl-skin="notebook"] #kpl-root .kpl-pop {
+    background-color: #fbfaf6;
+    background-image: linear-gradient(#e4ecf5 1px, transparent 1px), linear-gradient(90deg, #e4ecf5 1px, transparent 1px);
+    background-size: 14px 14px;
+}
+html[data-kpl-skin="notebook"] #kpl-root .kpl-sec, html[data-kpl-skin="notebook"] #kpl-root .kpl-reply,
+html[data-kpl-skin="notebook"] #kpl-root .kpl-brow { border: 1px solid var(--kpl-line); box-shadow: 1.5px 1.5px 0 var(--kpl-line); border-radius: 4px; }
+html[data-kpl-skin="notebook"] #kpl-root .kpl-tabs button.on { background: none; color: var(--kpl-accent); box-shadow: inset 0 -2px 0 var(--kpl-accent); border-radius: 0; }
+html[data-kpl-skin="notebook"] #kpl-root .kpl-b { border-radius: 4px; }
+html[data-kpl-skin="notebook"] #kpl-root .kpl-b.p { background: transparent; color: var(--kpl-accent); border: 1.5px solid var(--kpl-accent); }
+html[data-kpl-skin="notebook"] #kpl-root .kpl-stars button.on { color: var(--kpl-accent); }
+html[data-kpl-skin="notebook"] #kpl-root .kpl-logo { background: none; border: 1.5px solid var(--kpl-accent); border-radius: 50%; }
+html[data-kpl-skin="notebook"] #kpl-fab { color: #1f3f8f; }
+
+/* ── 터미널: 검정 화면 · 인광 녹색 · 고정폭 글자 ── */
+html[data-kpl-skin="terminal"] #kpl-root, html[data-kpl-skin="terminal"] #kpl-fab, html[data-kpl-skin="terminal"] .kpl-dlg-wrap, html[data-kpl-skin="terminal"] #kpl-toasts {
+    --kpl-bg: #0d110e; --kpl-panel: #111712; --kpl-ink: #b6f5c3; --kpl-sub: #5f8f6b; --kpl-line: #23402b;
+    --kpl-field: #0a0d0b; --kpl-accent: #5be37d; --kpl-accent-ink: #0d110e; --kpl-warn: #e6c35b; --kpl-danger: #ff6b6b;
+    --kpl-btn-bg: #5be37d; --kpl-btn-ink: #0d110e; --kpl-chip: #1b2e20;
+}
+html[data-kpl-skin="terminal"] #kpl-root, html[data-kpl-skin="terminal"] #kpl-root *, html[data-kpl-skin="terminal"] .kpl-dlg-wrap,
+html[data-kpl-skin="terminal"] .kpl-dlg-wrap *, html[data-kpl-skin="terminal"] #kpl-toasts, html[data-kpl-skin="terminal"] #kpl-toasts * {
+    font-family: ui-monospace, "D2Coding", "Nanum Gothic Coding", "Roboto Mono", "Noto Sans Mono CJK KR", monospace !important;
+}
+html[data-kpl-skin="terminal"] #kpl-root .kpl-pop { border: 1px solid #23402b; border-radius: 6px; }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-sec, html[data-kpl-skin="terminal"] #kpl-root .kpl-reply, html[data-kpl-skin="terminal"] #kpl-root .kpl-brow { border: 1px dashed var(--kpl-line); border-radius: 2px; }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-b, html[data-kpl-skin="terminal"] #kpl-root select, html[data-kpl-skin="terminal"] #kpl-root input[type="text"],
+html[data-kpl-skin="terminal"] #kpl-root input[type="search"], html[data-kpl-skin="terminal"] #kpl-root textarea { border-radius: 2px; }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-b:not(.p) { background: transparent; color: var(--kpl-accent); }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-tabs button.on { background: var(--kpl-accent); color: var(--kpl-accent-ink); border-radius: 2px; }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-stars button.on { color: var(--kpl-accent); }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-logo { background: none; border: 1px solid var(--kpl-accent); border-radius: 3px; }
+html[data-kpl-skin="terminal"] #kpl-fab { background: rgba(13, 17, 14, .9); border-color: #23402b; color: #5be37d; }
+
+/* ── 마닐라 폴더: 크라프트 종이 · 폴더 탭 ── */
+html[data-kpl-skin="manila"] #kpl-root, html[data-kpl-skin="manila"] #kpl-fab, html[data-kpl-skin="manila"] .kpl-dlg-wrap, html[data-kpl-skin="manila"] #kpl-toasts {
+    --kpl-bg: #ead9b5; --kpl-panel: #fffaf0; --kpl-ink: #3d3020; --kpl-sub: #8a7451; --kpl-line: #d6c29a;
+    --kpl-field: #f6ecd5; --kpl-accent: #b8651e; --kpl-accent-ink: #ffffff; --kpl-warn: #b8651e; --kpl-danger: #b03a2e;
+    --kpl-btn-bg: #3d3020; --kpl-btn-ink: #f6ecd5; --kpl-chip: #f6ecd5;
+}
+html[data-kpl-skin="manila"] #kpl-root .kpl-tabs { gap: 3px; border-bottom: 0; padding-bottom: 0; }
+html[data-kpl-skin="manila"] #kpl-root .kpl-tabs button { background: #dcc89f; color: #7a6646; border-radius: 8px 8px 0 0; }
+html[data-kpl-skin="manila"] #kpl-root .kpl-tabs button.on { background: var(--kpl-panel); color: var(--kpl-ink); }
+html[data-kpl-skin="manila"] #kpl-root .kpl-page { background: var(--kpl-panel); margin: 0 8px; border-radius: 0 0 12px 12px; }
+html[data-kpl-skin="manila"] #kpl-root .kpl-sec, html[data-kpl-skin="manila"] #kpl-root .kpl-reply, html[data-kpl-skin="manila"] #kpl-root .kpl-brow { background: #f9f0dc; border: 1px solid #eadcbc; }
+html[data-kpl-skin="manila"] #kpl-root .kpl-stars button.on { color: var(--kpl-accent); }
+html[data-kpl-skin="manila"] #kpl-root .kpl-logo { background: #3d3020; }
+html[data-kpl-skin="manila"] #kpl-fab { background: rgba(234, 217, 181, .95); color: #3d3020; }
+
+/* ── 옛날 윈도: 회색 입체 버튼 · 파란 제목줄 ── */
+html[data-kpl-skin="win98"] #kpl-root, html[data-kpl-skin="win98"] #kpl-fab, html[data-kpl-skin="win98"] .kpl-dlg-wrap, html[data-kpl-skin="win98"] #kpl-toasts {
+    --kpl-bg: #c0c0c0; --kpl-panel: #c0c0c0; --kpl-ink: #000000; --kpl-sub: #404040; --kpl-line: #808080;
+    --kpl-field: #ffffff; --kpl-accent: #0a246a; --kpl-accent-ink: #ffffff; --kpl-warn: #806000; --kpl-danger: #a00000;
+    --kpl-btn-bg: #c0c0c0; --kpl-btn-ink: #000000; --kpl-chip: #c0c0c0;
+}
+html[data-kpl-skin="win98"] #kpl-root .kpl-pop, html[data-kpl-skin="win98"] .kpl-dlg { border-radius: 0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf, 0 10px 30px rgba(0, 0, 0, .35); }
+html[data-kpl-skin="win98"] #kpl-root .kpl-top { background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; margin: 3px 3px 6px; padding: 5px 8px; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-top small { opacity: .85; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-logo { background: #c0c0c0; border-radius: 0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff; width: 26px; height: 26px; font-size: 14px; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-ic, html[data-kpl-skin="win98"] #kpl-root .kpl-labsw { background: #c0c0c0; color: #000; border: 0; border-radius: 0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-b, html[data-kpl-skin="win98"] .kpl-dlg button { background: #c0c0c0; color: #000; border: 0; border-radius: 0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-b:active { box-shadow: inset 1px 1px #404040, inset -1px -1px #fff; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-b.d { color: #a00000; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-tabs button { border-radius: 0; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-tabs button.on { background: #c0c0c0; box-shadow: inset -1px 0 #404040, inset 1px 1px #fff; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-sec, html[data-kpl-skin="win98"] #kpl-root .kpl-brow { border-radius: 0; box-shadow: inset -1px -1px #fff, inset 1px 1px #808080; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-reply { background: #fff; border-radius: 0; box-shadow: inset 1px 1px #404040, inset -1px -1px #fff; }
+html[data-kpl-skin="win98"] #kpl-root select, html[data-kpl-skin="win98"] #kpl-root input[type="text"], html[data-kpl-skin="win98"] #kpl-root input[type="search"],
+html[data-kpl-skin="win98"] #kpl-root textarea, html[data-kpl-skin="win98"] .kpl-dlg input { border-radius: 0; border: 0; box-shadow: inset 1px 1px #404040, inset -1px -1px #fff; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-stars button.on { color: #806000; }
+html[data-kpl-skin="win98"] #kpl-root, html[data-kpl-skin="win98"] #kpl-root *, html[data-kpl-skin="win98"] .kpl-dlg-wrap, html[data-kpl-skin="win98"] .kpl-dlg-wrap * {
+    font-family: Tahoma, "Gulim", "굴림", Verdana, sans-serif !important;
+}
+html[data-kpl-skin="win98"] #kpl-fab { background: #c0c0c0; border-radius: 0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff; color: #0a246a; }
+
+/* ── 신문: 세리프 제호 · 굵은 괘선 · 흑백 ── */
+html[data-kpl-skin="paper"] #kpl-root, html[data-kpl-skin="paper"] #kpl-fab, html[data-kpl-skin="paper"] .kpl-dlg-wrap, html[data-kpl-skin="paper"] #kpl-toasts {
+    --kpl-bg: #faf8f3; --kpl-panel: #faf8f3; --kpl-ink: #111111; --kpl-sub: #6b665e; --kpl-line: #cfc9bd;
+    --kpl-field: #f2efe7; --kpl-accent: #111111; --kpl-accent-ink: #faf8f3; --kpl-warn: #7a5a12; --kpl-danger: #9b1c1c;
+    --kpl-btn-bg: #111111; --kpl-btn-ink: #faf8f3; --kpl-chip: #faf8f3;
+}
+html[data-kpl-skin="paper"] #kpl-root .kpl-top { border-bottom: 3px double #111; margin: 0 12px; padding-left: 0; padding-right: 0; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-top b { font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", Georgia, serif !important; font-size: 17px; letter-spacing: -.3px; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-logo { background: none; font-size: 16px; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-tabs { border-bottom: 1px solid #111; margin: 0 12px; padding: 4px 0; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-tabs button { letter-spacing: 1px; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-tabs button.on { background: none; text-decoration: underline; text-underline-offset: 3px; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-sec, html[data-kpl-skin="paper"] #kpl-root .kpl-reply, html[data-kpl-skin="paper"] #kpl-root .kpl-brow { border-radius: 0; border-bottom: 1px solid var(--kpl-line); }
+html[data-kpl-skin="paper"] #kpl-root .kpl-sec > h4, html[data-kpl-skin="paper"] #kpl-root .kpl-rt b {
+    font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", Georgia, serif !important;
+}
+html[data-kpl-skin="paper"] #kpl-root .kpl-b { border-radius: 0; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-stars button.on { color: #111; }
+html[data-kpl-skin="paper"] #kpl-fab { color: #111; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-seg, html[data-kpl-skin="win98"] #kpl-root .kpl-seg button { border-radius: 0; }
+html[data-kpl-skin="win98"] #kpl-root .kpl-seg button.on { background: #c0c0c0; box-shadow: inset -1px -1px #404040, inset 1px 1px #fff; }
+html[data-kpl-skin="terminal"] #kpl-root .kpl-seg, html[data-kpl-skin="terminal"] #kpl-root .kpl-seg button { border-radius: 2px; }
+html[data-kpl-skin="paper"] #kpl-root .kpl-seg, html[data-kpl-skin="paper"] #kpl-root .kpl-seg button, html[data-kpl-skin="paper"] .kpl-dlg { border-radius: 0; }
+html[data-kpl-skin="notebook"] .kpl-dlg { border-radius: 4px; }
