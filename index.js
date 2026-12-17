@@ -252,15 +252,21 @@ function messageIds(chat) {
 /* 긴 채팅에서 같은 목록을 잇달아 여러 번 만들지 않게 잠깐 들고 있어요(채팅이 바뀌면 바로 버려요) */
 let rowsCache = null;
 const dropRows = () => { rowsCache = null; };
-function rowsOf(cid) {
+/* id 목록만 잠깐 들고 있고, 행(row)은 필요한 메시지만 만들어요 — 긴 채팅에서 최근 몇 개만 볼 때 전체를 만들지 않게 */
+function chatIds(cid) {
     const c = ctx();
-    if (!cid || cid !== chatId()) throw httpErr(409, '실리에서 지금 열려 있는 채팅만 읽을 수 있어요');
+    if (!cid || cid !== chatId()) throw httpErr(423, '실리에서 지금 열려 있는 채팅만 읽을 수 있어요');
     const chat = Array.isArray(c.chat) ? c.chat : [];
     const last = chat[chat.length - 1];
     const sig = `${cid}|${chat.length}|${last?.swipe_id}|${last?.swipes?.length}|${String(last?.mes ?? '').length}`;
-    if (rowsCache && rowsCache.chat === chat && rowsCache.sig === sig && Date.now() - rowsCache.at < 800) return rowsCache.rows;
+    if (rowsCache && rowsCache.chat === chat && rowsCache.sig === sig && Date.now() - rowsCache.at < 800) return { chat, ids: rowsCache.ids };
     const ids = messageIds(chat);
-    const rows = chat.map((m, i) => ({
+    rowsCache = { chat, sig, ids, at: Date.now() };
+    return { chat, ids };
+}
+function rowAt(chat, ids, i) {
+    const m = chat[i];
+    return {
         id: ids[i],
         index: i,
         // 첫 인사말(생성 안 한 캐릭터 메시지)은 답변 기록에서 빼요
@@ -271,18 +277,22 @@ function rowsOf(cid) {
         createdAt: toIso(m.send_date) || nowIso(),
         name: m.name,
         extra: {},
-    }));
-    rowsCache = { chat, sig, rows, at: Date.now() };
-    return rows;
+    };
+}
+function rowsOf(cid, limit = 0) {
+    const { chat, ids } = chatIds(cid);
+    const out = [];
+    for (let i = limit ? Math.max(0, chat.length - limit) : 0; i < chat.length; i++) out.push(rowAt(chat, ids, i));
+    return out;
 }
 function findRow(cid, mid) {
-    const rows = rowsOf(cid);
-    const r = rows.find((x) => x.id === mid);
-    if (!r) throw httpErr(404, '메시지를 찾을 수 없어요');
-    return r;
+    const { chat, ids } = chatIds(cid);
+    const i = ids.lastIndexOf(mid);
+    if (i < 0) throw httpErr(404, '메시지를 찾을 수 없어요');
+    return rowAt(chat, ids, i);
 }
 function chatObj(cid) {
-    if (!cid || cid !== chatId()) throw httpErr(409, '실리에서 지금 열려 있는 채팅만 읽을 수 있어요');
+    if (!cid || cid !== chatId()) throw httpErr(423, '실리에서 지금 열려 있는 채팅만 읽을 수 있어요');
     const c = ctx();
     const ids = [];
     if (c.groupId) {
@@ -450,9 +460,7 @@ async function route(method, path, body, signal) {
         return r;
     }
     if ((m = p.match(/^\/api\/chats\/([^/]+)\/messages$/)) && method === 'GET') {
-        const rows = rowsOf(decodeURIComponent(m[1]));
-        const lim = Number(q.get('limit')) || 0;
-        return lim ? rows.slice(-lim) : rows;
+        return rowsOf(decodeURIComponent(m[1]), Number(q.get('limit')) || 0);
     }
     if ((m = p.match(/^\/api\/chats\/([^/]+)$/))) {
         const cid = decodeURIComponent(m[1]);
@@ -559,6 +567,8 @@ let genChat = null;
 function wireEvents() {
     eventSource.on(event_types.GENERATION_STARTED, (type, _opts, dryRun) => {
         if (dryRun || type === 'quiet' || type === 'impersonate') return;
+        // 텍스트 완성 등 채팅 완성이 아닐 땐 랩 프리셋(채팅 완성)과 상관없는 답변이라 기록하지 않아요
+        try { if (ctx().mainApi && ctx().mainApi !== 'openai') return; } catch { /* */ }
         genChat = chatId();
         if (genChat) hooks.onStart?.(genChat, type);
     });
@@ -4832,7 +4842,8 @@ ${cut(B.content, 2500)}`;
           let n = 0;
           try {
             n += await reconcileChat(c);
-            const ids = [...new Set(getSettings().samples.filter((x) => x.chatId === c).map((x) => x.msgId))];
+            /* 지운 스와이프 확인은 이 채팅에서 기록이 있는 최근 메시지 20개까지만(긴 채팅에서 버벅이지 않게) */
+            const ids = [...new Set(getSettings().samples.filter((x) => x.chatId === c).map((x) => x.msgId))].slice(-20);
             for (const id of ids) n += await reconcileMessage(c, id).catch(() => 0);
           } catch {
           }

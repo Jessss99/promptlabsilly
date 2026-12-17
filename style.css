@@ -446,3 +446,12 @@
 #kpl-fab:not([style*="top"]) { top: 24vh; }
 #kpl-root, #kpl-root button, #kpl-root input, #kpl-root textarea, #kpl-root select, .kpl-dlg-wrap, #kpl-toasts { font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif; }
 #kpl-root textarea, #kpl-root input[type="text"], .kpl-dlg-wrap input { background-image: none; min-height: 0; }
+
+/* ── 버벅임 줄이기: 손잡이·뒷배경의 흐림(backdrop-filter)은 실리 채팅이 스크롤·생성될 때마다
+      뒤 화면을 다시 흐리게 그려서 폰에서 끊겨요(생성 중 손잡이가 깜빡일 땐 매 프레임). 흐림 대신 단색으로 ── */
+#kpl-fab { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .82); }
+#kpl-fab[data-theme="dark"] { background: rgba(37, 39, 46, .82); }
+#kpl-root .kpl-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(15, 16, 20, .58); }
+/* 생성 중 깜빡임은 손잡이 전체(그림자 포함)가 아니라 안의 아이콘만 */
+#kpl-fab.busy { animation: none; }
+#kpl-fab.busy > svg { animation: kpl-busy 1.1s ease-in-out infinite; will-change: opacity; }
