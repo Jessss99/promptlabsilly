@@ -470,13 +470,13 @@ html[data-kpl-skin] #kpl-root .kpl-reply { transition: none; }
 
 /* ── 연구 노트: 모눈종이 · 파란 볼펜 · 메모지 카드 ── */
 html[data-kpl-skin="notebook"] #kpl-root, html[data-kpl-skin="notebook"] #kpl-fab, html[data-kpl-skin="notebook"] .kpl-dlg-wrap, html[data-kpl-skin="notebook"] #kpl-toasts {
-    --kpl-bg: #fbfaf6; --kpl-panel: #fffef9; --kpl-ink: #23324a; --kpl-sub: #7d8aa3; --kpl-line: #d9dfe8;
-    --kpl-field: #f4f6fa; --kpl-accent: #1f3f8f; --kpl-accent-ink: #ffffff; --kpl-warn: #b86a1d; --kpl-danger: #c0392b;
-    --kpl-btn-bg: #1f3f8f; --kpl-btn-ink: #ffffff; --kpl-chip: #e3eaf6;
+    --kpl-bg: #f0ede3; --kpl-panel: #f5f2e9; --kpl-ink: #3a4256; --kpl-sub: #868b95; --kpl-line: #d9d6ca;
+    --kpl-field: #ebe8dd; --kpl-accent: #4f6390; --kpl-accent-ink: #f5f2e9; --kpl-warn: #a8712e; --kpl-danger: #b0524a;
+    --kpl-btn-bg: #4f6390; --kpl-btn-ink: #f5f2e9; --kpl-chip: #e4e3dc;
 }
 html[data-kpl-skin="notebook"] #kpl-root .kpl-pop {
-    background-color: #fbfaf6;
-    background-image: linear-gradient(#e4ecf5 1px, transparent 1px), linear-gradient(90deg, #e4ecf5 1px, transparent 1px);
+    background-color: #f0ede3;
+    background-image: linear-gradient(#e3e2d8 1px, transparent 1px), linear-gradient(90deg, #e3e2d8 1px, transparent 1px);
     background-size: 14px 14px;
 }
 html[data-kpl-skin="notebook"] #kpl-root .kpl-sec, html[data-kpl-skin="notebook"] #kpl-root .kpl-reply,
@@ -486,7 +486,7 @@ html[data-kpl-skin="notebook"] #kpl-root .kpl-b { border-radius: 4px; }
 html[data-kpl-skin="notebook"] #kpl-root .kpl-b.p { background: transparent; color: var(--kpl-accent); border: 1.5px solid var(--kpl-accent); }
 html[data-kpl-skin="notebook"] #kpl-root .kpl-stars button.on { color: var(--kpl-accent); }
 html[data-kpl-skin="notebook"] #kpl-root .kpl-logo { background: none; border: 1.5px solid var(--kpl-accent); border-radius: 50%; }
-html[data-kpl-skin="notebook"] #kpl-fab { color: #1f3f8f; }
+html[data-kpl-skin="notebook"] #kpl-fab { color: #4f6390; }
 
 /* ── 마닐라 폴더: 크라프트 종이 · 폴더 탭 ── */
 html[data-kpl-skin="manila"] #kpl-root, html[data-kpl-skin="manila"] #kpl-fab, html[data-kpl-skin="manila"] .kpl-dlg-wrap, html[data-kpl-skin="manila"] #kpl-toasts {
