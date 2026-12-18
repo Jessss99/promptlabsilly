@@ -264,6 +264,28 @@ function chatIds(cid) {
     rowsCache = { chat, sig, ids, at: Date.now() };
     return { chat, ids };
 }
+/* 실리 번역(채팅 번역 확장)이 붙인 번역본. 지금 보이는 리롤은 메시지에, 다른 리롤은 swipe_info에 있어요.
+ *  원문(mes·swipes)은 그대로 두고 화면에 보일 글만 따로 넘겨요 — 랩은 원문으로 답변을 알아보니까요 */
+function shownOf(m, i) {
+    if (!m || m.is_user || m.is_system) return '';
+    const active = (Number(m.swipe_id) || 0) === i || !Array.isArray(m.swipes);
+    const t = active ? m.extra?.display_text : m.swipe_info?.[i]?.extra?.display_text;
+    return typeof t === 'string' && t.trim() ? t : '';
+}
+/* 최근 메시지들의 번역 상태 — 번역이 새로 붙거나 빠졌는지 랩이 가볍게 확인해요 (번역이 끝나도 실리는 알려 주지 않아서) */
+function trSig() {
+    try {
+        const chat = ctx().chat || [];
+        let sig = `${chatId()}|${chat.length}`;
+        for (let i = Math.max(0, chat.length - 30); i < chat.length; i++) {
+            const m = chat[i];
+            if (!m || m.is_user || m.is_system) continue;
+            sig += `|${i}:${m.swipe_id || 0}:${hashStr(String(m.extra?.display_text || ''))}`;
+            if (Array.isArray(m.swipe_info)) for (const w of m.swipe_info) sig += `,${hashStr(String(w?.extra?.display_text || ''))}`;
+        }
+        return sig;
+    } catch { return ''; }
+}
 function rowAt(chat, ids, i) {
     const m = chat[i];
     return {
@@ -272,6 +294,7 @@ function rowAt(chat, ids, i) {
         // 첫 인사말(생성 안 한 캐릭터 메시지)은 답변 기록에서 빼요
         role: m.is_user ? 'user' : m.is_system ? 'system' : (i === 0 && !m.gen_started && !m.swipe_info?.some?.((w) => w?.gen_started)) ? 'greeting' : 'assistant',
         content: String(m.mes ?? ''),
+        shown: shownOf(m, Number(m.swipe_id) || 0),
         activeSwipeIndex: Number(m.swipe_id) || 0,
         swipeCount: Array.isArray(m.swipes) ? m.swipes.length : 1,
         createdAt: toIso(m.send_date) || nowIso(),
@@ -449,7 +472,7 @@ async function route(method, path, body, signal) {
         const r = findRow(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
         const msg = ctx().chat[r.index];
         const sw = Array.isArray(msg.swipes) && msg.swipes.length ? msg.swipes : [msg.mes];
-        return sw.map((t, i) => ({ id: `${r.id}:${i}`, index: i, content: String(t ?? ''), createdAt: toIso(msg.swipe_info?.[i]?.send_date) || r.createdAt }));
+        return sw.map((t, i) => ({ id: `${r.id}:${i}`, index: i, content: String(t ?? ''), shown: shownOf(msg, i), createdAt: toIso(msg.swipe_info?.[i]?.send_date) || r.createdAt }));
     }
     if ((m = p.match(/^\/api\/chats\/([^/]+)\/messages\/([^/]+)$/))) {
         const r = findRow(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
@@ -625,6 +648,7 @@ const stHost = {
     newReply,
     stopGen,
     isBusy,
+    trSig,
     onCleanup() { /* 실리 확장은 따로 정리하지 않아요 */ },
 };
 
@@ -2907,7 +2931,7 @@ ${String(text).slice(0, 4e3)}`;
       const sl = sinceLastReply(x);
       return `<article class="kpl-reply ${open ? "open" : ""} ${selOn() && state.sel.ids.has(x.id) ? "selected" : ""}" data-selk="${esc(x.id)}">
             <div class="kpl-rh">${selBox(x.id)}${stars(x.stars || 0, x.id)}<button type="button" class="kpl-rt" data-act="row" data-k="${esc(x.id)}"><b>${state.allPresets ? `${esc(cut(pName(x.presetId), 12))} ` : ""}${vLabel(v)}</b><small>${fmtTime(x.at)} · ${x.m.len}자</small></button><button type="button" class="kpl-rdel" data-act="del-sample" data-id="${esc(x.id)}" title="이 답변 지우기" aria-label="지우기">🗑️</button></div>
-            <button type="button" class="kpl-rex" data-act="row" data-k="${esc(x.id)}">${esc(open ? state.full[x.id] || x.ex : cut(x.ex.replace(/\s+/g, " "), 70))}${open && !state.full[x.id] && x.ex.length >= 1200 ? " …" : ""}</button>
+            <button type="button" class="kpl-rex" data-act="row" data-k="${esc(x.id)}">${esc(open ? state.full[x.id] || (x.tr || x.ex) : cut((x.tr || x.ex).replace(/\s+/g, " "), 70))}${open && !state.full[x.id] && (x.tr || x.ex).length >= 1200 ? " …" : ""}</button>
             <div class="kpl-chips">${evalChips(x.eval)}${sinceChip(sl, v)}${noteChips(v, x)}</div>
             ${open ? `<div class="kpl-rmore">
                 ${noteDetail(v, x)}
@@ -2980,7 +3004,7 @@ ${String(text).slice(0, 4e3)}`;
       return `<article class="kpl-reply ${on && !selOn() ? "picked" : ""} ${state.openRows.has(`sw${i}`) ? "open" : ""} ${selOn() && state.sel.ids.has(String(i)) ? "selected" : ""}" data-selk="${i}">
             <div class="kpl-rh">${selBox(i)}<button type="button" class="kpl-ck ${on ? "on" : ""}" data-act="pick" data-v="${i}">${on ? pick.indexOf(i) === 0 ? "A" : "B" : ""}</button>
                 <button type="button" class="kpl-rt" data-act="row" data-k="sw${i}"><b>리롤 ${i + 1}${i === r.active ? " · 지금 보이는 것" : ""}</b><small>${v ? `${vLabel(v)}${smp.stars ? ` · ${"★".repeat(smp.stars)}` : ""}` : "버전 모름"} · ${String(w.content).replace(/\s/g, "").length}자</small></button><button type="button" class="kpl-rdel" data-act="del-swipe" data-v="${i}" title="이 리롤 지우기" aria-label="지우기">🗑️</button></div>
-            <button type="button" class="kpl-rex" data-act="row" data-k="sw${i}">${esc(state.openRows.has(`sw${i}`) ? w.content : cut(String(w.content).replace(/\s+/g, " "), 70))}</button>
+            <button type="button" class="kpl-rex" data-act="row" data-k="sw${i}">${esc(state.openRows.has(`sw${i}`) ? shownText(w) : cut(String(shownText(w)).replace(/\s+/g, " "), 70))}</button>
             <button type="button" class="kpl-more" data-act="row" data-k="sw${i}">${state.openRows.has(`sw${i}`) ? "▴ 접기" : "▾ 전체 보기"}</button>
         </article>`;
     }).join("");
@@ -3022,7 +3046,7 @@ ${String(text).slice(0, 4e3)}`;
     const r = state.reroll;
     if (!r?.swipes?.length) return null;
     const w = r.swipes[Math.min(r.soloPick ?? (r.active >= 0 ? r.active : r.swipes.length - 1), r.swipes.length - 1)] || r.swipes[0];
-    return { chatId: r.chatId, msgId: r.msgId, text: w.content, label: `리롤 ${r.swipes.indexOf(w) + 1}` };
+    return { chatId: r.chatId, msgId: r.msgId, text: w.content, shown: w.shown || "", label: `리롤 ${r.swipes.indexOf(w) + 1}` };
   }
   function soloTab() {
     const r = state.reroll;
@@ -3048,8 +3072,8 @@ ${String(text).slice(0, 4e3)}`;
     const stat = m ? [["길이", `${m.len}자`], ["평균 문장", `${Math.round(m.sent)}자`], ["대사", `${Math.round(m.dialogue * 100)}%`], ["문단", `${Math.round(m.para)}자`]].map(([k, x]) => `<span class="kpl-chip">${k} ${x}</span>`).join("") : "";
     return `${head}${pickList}
     <section class="kpl-sec"><h4>📄 분석할 지문 <small>${v ? `${smp.presetId !== cur() ? `「${esc(pName(smp.presetId))}」 ` : ""}${vLabel(v)}` : "프롬프트 버전 모름"}</small></h4>
-        <button type="button" class="kpl-rex" data-act="row" data-k="solo-text">${esc(state.openRows.has("solo-text") ? t.text : cut(String(t.text).replace(/\s+/g, " "), 140))}</button>
-        ${String(t.text).length > 140 || state.openRows.has("solo-text") ? `<button type="button" class="kpl-more" data-act="row" data-k="solo-text">${state.openRows.has("solo-text") ? "▴ 접기" : "▾ 전체 보기"}</button>` : ""}
+        <button type="button" class="kpl-rex" data-act="row" data-k="solo-text">${esc(state.openRows.has("solo-text") ? t.shown || t.text : cut(String(t.shown || t.text).replace(/\s+/g, " "), 140))}</button>
+        ${String(t.shown || t.text).length > 140 || state.openRows.has("solo-text") ? `<button type="button" class="kpl-more" data-act="row" data-k="solo-text">${state.openRows.has("solo-text") ? "▴ 접기" : "▾ 전체 보기"}</button>` : ""}
         ${ev ? evalDetail(ev) : `<div class="kpl-row">${btn("eval-solo", "🤖 분위기·캐릭터·문체 평가", "sm")}<small class="kpl-hint">API 1번</small></div>`}
         <div class="kpl-chips kpl-solostat">${stat}</div>
         <div class="kpl-row">${btn("solo-ai", ai ? "🤖 다시 분석" : "🤖 이 지문 AI 분석", "p")}${btn("todo-from-reply", "🔖 고칠 것 적기", "sm")}</div>
@@ -3057,6 +3081,44 @@ ${String(text).slice(0, 4e3)}`;
         ${(ai.qa || []).map((x) => `<div class="kpl-qa"><div class="q">🙋 ${esc(x.q)}</div><div class="a"><span class="kpl-chip ai">AI</span><div class="kpl-ai-t">${esc(x.a)}</div></div></div>`).join("")}
         <div class="kpl-ask"><textarea data-ask rows="2" placeholder="분석에 대해 더 물어보기 (예: 대사를 더 늘리려면 어느 블록을 고쳐야 해?)">${esc(state.ask || "")}</textarea>${btn("solo-ask", "질문", "p sm")}</div>` : ""}
     </section>`;
+  }
+  /* 번역본이 있으면 화면엔 번역본만 (원문은 답변 찾기·AI 분석에 그대로 써요) */
+  var shownText = (w) => w && w.shown || w?.content || "";
+  async function fullShown(x) {
+    try {
+      const sw = await getSwipes(x.chatId, x.msgId);
+      const hit = sw.find((w) => sampleByText(x.msgId, w.content)?.id === x.id);
+      if (hit) return shownText(hit);
+    } catch {
+    }
+    return x.tr || x.ex;
+  }
+  /* 열린 채팅의 기록된 답변에 번역본 앞부분을 붙여 둬요(답변 탭 목록용). 번역을 지우면 같이 빠져요 */
+  async function syncTr(chatId) {
+    if (!chatId) return 0;
+    const s = getSettings();
+    const ids = [...new Set(s.samples.filter((x) => x.chatId === chatId).map((x) => x.msgId))];
+    let n = 0;
+    for (const mid of ids) {
+      let sw;
+      try {
+        sw = await getSwipes(chatId, mid);
+      } catch {
+        continue;
+      }
+      for (const w of sw) {
+        const x = s.samples.find((y) => y.msgId === mid && y.th === hashText(String(w.content || "")));
+        if (!x) continue;
+        const tr = w.shown ? String(w.shown).slice(0, 1200) : "";
+        if ((x.tr || "") === tr) continue;
+        if (tr) x.tr = tr;
+        else delete x.tr;
+        if (state.full) delete state.full[x.id];
+        n++;
+      }
+    }
+    if (n) save();
+    return n;
   }
   async function fullText(x) {
     try {
@@ -3880,8 +3942,8 @@ ${String(text).slice(0, 4e3)}`;
         else state.openRows.add(k);
         render();
         const x = state.openRows.has(k) && s.samples.find((y) => y.id === k);
-        if (x && x.ex.length >= 1200 && !state.full[x.id]) {
-          state.full[x.id] = await fullText(x);
+        if (x && (x.tr || x.ex).length >= 1200 && !state.full[x.id]) {
+          state.full[x.id] = await fullShown(x);
           render();
         }
         return;
@@ -4252,7 +4314,8 @@ ${String(text).slice(0, 4e3)}`;
         const x = s.samples.find((y) => y.id === id);
         if (!x) return;
         const text = await fullText(x);
-        state.solo = { chatId: x.chatId, msgId: x.msgId, text, label: `${fmtTime(x.at)}${x.stars ? ` · ${"★".repeat(x.stars)}` : ""}` };
+        const shown = await fullShown(x);
+        state.solo = { chatId: x.chatId, msgId: x.msgId, text, shown: shown !== text ? shown : "", label: `${fmtTime(x.at)}${x.stars ? ` · ${"★".repeat(x.stars)}` : ""}` };
         state.tab = "solo";
         state.view = null;
         state.ask = "";
@@ -4771,6 +4834,7 @@ ${cut(B.content, 2500)}`;
       }).catch((err) => (diag(`답변 기록 실패: ${err?.message || err}`), console.warn(LOG, "track", err)));
     }, 1200);
   }
+  var trTimer = null;
   async function start() {
     setSettingsModule(MODULE);
     setThemeResolver(resolveTheme);
@@ -4938,6 +5002,21 @@ ${cut(B.content, 2500)}`;
         onPresetWrite(null);
       };
       H.wireEvents();
+      /* 실리 번역은 답변이 끝난 뒤 따로 붙어요: 랩이 열려 있을 때만 2초마다 바뀌었는지 보고 다시 그려요 */
+      let trLast = "";
+      trTimer = setInterval(() => {
+        if (!state.open || document.visibilityState === "hidden" || !H.trSig) return;
+        const sig = H.trSig();
+        if (!sig || sig === trLast) return;
+        const first = !trLast;
+        trLast = sig;
+        syncTr(activeChatId()).then((n) => {
+          if (!state.open || first && !n) return;
+          if (state.tab === "reroll" || state.tab === "solo") loadReroll();
+          else if (n) render();
+        }).catch(() => {
+        });
+      }, 2e3);
     }
     setTimeout(() => {
       const c = activeChatId();
@@ -4954,6 +5033,7 @@ ${cut(B.content, 2500)}`;
     window.__kkangtongPromptLab = { open: openPopup, close: closePopup };
     console.log(LOG, "loaded");
     return async () => {
+      clearInterval(trTimer);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("marinara:generation-complete", onGenerated);
       if (window.fetch === hooked) window.fetch = origFetch;
